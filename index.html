@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Quotes</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#a4472b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#faf6ef;--card:#fffdf8;--ink:#2b2622;--mute:#8a7f72;--line:#e6dccb;--acc:#a4472b;--accbg:#f3e3da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181512;--card:#221e1a;--ink:#efe8dc;--mute:#9b9084;--line:#352f28;--acc:#e08a69;--accbg:#3a2a22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#181512;--card:#221e1a;--ink:#efe8dc;--mute:#9b9084;--line:#352f28;--acc:#e08a69;--accbg:#3a2a22;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+.serif,.q,.it p{font-family:Lora,Georgia,'Times New Roman',serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 90px}
+h1{font:600 22px Lora,Georgia,serif;margin:4px 0 12px}
+nav{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+nav button{flex:1;border:0;background:none;color:var(--mute);padding:9px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--accbg);color:var(--acc)}
+select,input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:130px;resize:vertical;font-family:Lora,Georgia,serif}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:130px}
+.row.nf>*{flex:none;min-width:0}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;cursor:pointer}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#181512}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 22px;margin:14px 0;min-height:240px;display:flex;flex-direction:column;justify-content:center;touch-action:pan-y}
+.q{font-size:clamp(20px,4.6vw,28px);line-height:1.45;margin:0 0 18px}.q.s{font-size:clamp(16px,3.6vw,20px)}
+.by{color:var(--mute);font-size:14px}.by b{color:var(--ink);font-weight:600;display:block}
+.ctl{display:flex;justify-content:center;gap:14px;align-items:center}
+.ctl button{width:52px;height:52px;border-radius:50%;font-size:20px;padding:0}
+.hint{text-align:center;color:var(--mute);font-size:13px;margin-top:10px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
+.it p{margin:0 0 8px;white-space:pre-wrap}
+.it a{color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.it .row{margin-top:8px}.it .row button{flex:none;min-width:0;padding:5px 10px;font-size:13px}
+h3{margin:22px 0 4px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.06em}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.fav{color:var(--acc)}
+.note{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--accbg);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}.note button{flex:none;padding:6px 12px;font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tag{font-size:12px;color:var(--acc);background:var(--accbg);border-radius:20px;padding:2px 10px;text-decoration:none!important;cursor:pointer}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+#st{font-size:12px;color:var(--mute);text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>My Quotes</h1>
+<nav id="nav"><button data-v="feed">Feed</button><button data-v="lib">Library</button><button data-v="add">Add</button></nav>
+<main id="main"></main>
+<div id="st"></div>
+<div class="row nf" style="justify-content:center;margin-top:10px"><button class="b" data-act="export">Export backup</button><button class="b" data-act="import">Import backup</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
+</div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let quotes=[],view='feed',F={a:'',b:'',c:'',t:'',fav:false},L={q:'',sort:'new',group:'none',c:'',t:''},order=[],pos=0,editId=null,shuffle=true,col=null,mode='local',armed=null,draft={author:'',book:''},migrated=false;
+const KEY='my-quotes-v1',BK='my-quotes-bk';let persisted=false;
+const getBk=()=>{try{return +localStorage.getItem(BK)||0}catch(e){return 0}};
+function bkText(){const t=getBk();if(!t)return 'never backed up';const d=Math.floor((Date.now()-t)/864e5);return 'last backup '+(d<1?'today':d===1?'yesterday':d+' days ago')}
+const stText=()=>'Saved on this device · works offline · '+bkText()+(persisted?' · storage protected':'');
+function markBackup(){try{localStorage.setItem(BK,Date.now())}catch(e){}$('#st').textContent=stText()}
+function cache(){try{localStorage.setItem(KEY,JSON.stringify(quotes))}catch(e){}}
+function loadCache(){try{const r=localStorage.getItem(KEY);if(r)quotes=JSON.parse(r)||[]}catch(e){quotes=[]}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const strip=q=>({text:q.text,author:q.author||'',book:q.book||'',chapter:q.chapter||'',tags:Array.isArray(q.tags)?q.tags:[],fav:!!q.fav,ts:q.ts||Date.now()});
+const uniq=k=>[...new Set(quotes.map(q=>q[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const allTags=()=>[...new Set(quotes.flatMap(q=>q.tags||[]))].sort((a,b)=>a.localeCompare(b));
+const tagsHTML=(q,link)=>(q.tags&&q.tags.length)?`<div class="tags">${q.tags.map(t=>link?`<a class="tag" data-act="tag" data-v="${esc(t)}">#${esc(t)}</a>`:`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:'';
+const feedList=()=>quotes.filter(q=>(!F.a||q.author===F.a)&&(!F.b||q.book===F.b)&&(!F.c||q.chapter===F.c)&&(!F.t||(q.tags||[]).includes(F.t))&&(!F.fav||q.fav));
+function buildOrder(keep){let l=feedList();if(shuffle){for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}}else l.sort((a,b)=>b.ts-a.ts);order=l.map(q=>q.id);pos=Math.max(0,order.indexOf(keep));}
+function syncOrder(){const ids=new Set(feedList().map(q=>q.id)),cur=order[pos];order=order.filter(i=>ids.has(i));ids.forEach(i=>{if(!order.includes(i))order.push(i)});pos=Math.max(0,Math.min(order.indexOf(cur),order.length-1));}
+async function put(q){const i=quotes.findIndex(x=>x.id===q.id);if(i<0)quotes.unshift(q);else quotes[i]=q;cache();syncOrder();if(col){try{await col.doc(q.id).set(strip(q))}catch(e){toast('Could not sync')}}}
+async function del(id){quotes=quotes.filter(q=>q.id!==id);cache();syncOrder();if(col){try{await col.doc(id).delete()}catch(e){toast('Could not sync')}}}
+const quoteHTML=q=>`<div class="q${q.text.length>240?' s':''}">“${esc(q.text)}”</div><div class="by">${q.author?`<b>${esc(q.author)}</b>`:''}${q.book?`<span>${esc(q.book)}</span>`:''}${q.chapter?`<span> · ${esc(q.chapter)}</span>`:''}</div>${tagsHTML(q)}`;
+function opts(list,sel,all){return `<option value="">${all}</option>`+list.map(v=>`<option${v===sel?' selected':''} value="${esc(v)}">${esc(v)}</option>`).join('')}
+function renderFeed(){
+ const q=quotes.find(x=>x.id===order[pos]);
+ let h=`<div class="row"><select data-f="a">${opts(uniq('author'),F.a,'All authors')}</select><select data-f="b">${opts(uniq('book'),F.b,'All books')}</select><select data-f="c">${opts(uniq('chapter'),F.c,'All chapters')}</select><select data-f="t">${opts(allTags(),F.t,'All tags')}</select></div>
+ <div class="row nf" style="margin-top:8px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-f="fav" style="width:auto"${F.fav?' checked':''}> Favourites only</label><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-f="shuf" style="width:auto"${shuffle?' checked':''}> Shuffle</label></div>`;
+ if(!q){h+=`<div class="empty">${quotes.length?'No quotes match these filters.':'No quotes yet. Add your first one!'}</div>`}
+ else h+=`<div class="card" id="fc">${quoteHTML(q)}</div>
+ <div class="ctl"><button class="b" data-act="prev" aria-label="Previous">←</button><button class="b${q.fav?' fav':''}" data-act="fav" data-id="${q.id}" aria-label="Favourite">${q.fav?'♥':'♡'}</button><button class="b" data-act="next" aria-label="Next">→</button></div>
+ <div class="hint">${pos+1} of ${order.length} · swipe or use arrow keys</div>`;
+ return h}
+function renderLib(){
+ let l=quotes.slice();const s=L.q.toLowerCase();
+ if(s)l=l.filter(q=>(q.text+' '+q.author+' '+q.book+' '+(q.chapter||'')+' '+(q.tags||[]).join(' ')).toLowerCase().includes(s));if(L.c)l=l.filter(q=>q.chapter===L.c);if(L.t)l=l.filter(q=>(q.tags||[]).includes(L.t));
+ const cmp={new:(a,b)=>b.ts-a.ts,author:(a,b)=>(a.author||'~').localeCompare(b.author||'~')||b.ts-a.ts,book:(a,b)=>(a.book||'~').localeCompare(b.book||'~')||b.ts-a.ts};
+ l.sort(cmp[L.sort]);
+ const item=q=>`<article class="it"><p>“${esc(q.text)}”</p><div class="by">${q.author?`<a data-act="q" data-v="${esc(q.author)}">${esc(q.author)}</a>`:''}${q.author&&q.book?' · ':''}${q.book?`<a data-act="q" data-v="${esc(q.book)}">${esc(q.book)}</a>`:''}${q.chapter?`${q.author||q.book?' · ':''}<a data-act="ch" data-v="${esc(q.chapter)}">${esc(q.chapter)}</a>`:''}</div>${tagsHTML(q,1)}<div class="row nf"><button class="b${q.fav?' fav':''}" data-act="fav" data-id="${q.id}">${q.fav?'♥':'♡'}</button><button class="b" data-act="edit" data-id="${q.id}">Edit</button><button class="b" data-act="del" data-id="${q.id}">${armed===q.id?'Sure?':'Delete'}</button></div></article>`;
+ let h=`<input id="search" placeholder="Search text, author or book…" value="${esc(L.q)}"><div class="row" style="margin-top:8px"><select data-l="sort"><option value="new"${L.sort==='new'?' selected':''}>Newest first</option><option value="author"${L.sort==='author'?' selected':''}>Sort by author</option><option value="book"${L.sort==='book'?' selected':''}>Sort by book</option></select><select data-l="group"><option value="none"${L.group==='none'?' selected':''}>No grouping</option><option value="author"${L.group==='author'?' selected':''}>Group by author</option><option value="book"${L.group==='book'?' selected':''}>Group by book</option></select></div><div class="row" style="margin-top:8px"><select data-l="c">${opts(uniq('chapter'),L.c,'All chapters')}</select><select data-l="t">${opts(allTags(),L.t,'All tags')}</select></div>
+ <div class="hint" style="text-align:left">${l.length} quote${l.length===1?'':'s'}</div>`;
+ if(!l.length)return h+`<div class="empty">Nothing here yet.</div>`;
+ if(L.group==='none')return h+l.map(item).join('');
+ const g={};l.forEach(q=>{(g[q[L.group]||'Unknown']=g[q[L.group]||'Unknown']||[]).push(q)});
+ return h+Object.keys(g).sort((a,b)=>a==='Unknown'?1:b==='Unknown'?-1:a.localeCompare(b)).map(k=>`<h3>${esc(k)} (${g[k].length})</h3>`+g[k].map(item).join('')).join('')}
+function renderAdd(){
+ const e=quotes.find(q=>q.id===editId)||{text:'',author:draft.author,book:draft.book};
+ return `<label>Quote</label><textarea id="f-text" placeholder="Paste or type the passage…">${esc(e.text)}</textarea>
+ <div class="row"><div><label>Author</label><input id="f-author" list="dl-a" value="${esc(e.author)}"></div><div><label>Book</label><input id="f-book" list="dl-b" value="${esc(e.book)}"></div></div>
+ <div class="row"><div><label>Chapter</label><input id="f-chapter" value="${esc(e.chapter||'')}" placeholder="e.g. Chapter 3"></div><div><label>Tags (comma-separated)</label><input id="f-tags" value="${esc((e.tags||[]).join(', '))}" placeholder="love, grief, courage"></div></div>${allTags().length?`<div class="tags">${allTags().map(t=>`<a class="tag" data-act="addtag" data-v="${esc(t)}">#${esc(t)}</a>`).join('')}</div>`:''}
+ <datalist id="dl-a">${uniq('author').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-b">${uniq('book').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+ <div class="row nf" style="margin-top:16px"><button class="b p" data-act="save">${editId?'Save changes':'Add quote'}</button>${editId?'<button class="b" data-act="cancel">Cancel</button>':''}</div>
+ ${editId?'':`<details><summary>Import many quotes at once</summary><label>One per line: quote | author | book | chapter | tags (last two optional, tags comma-separated)</label><textarea id="f-bulk" placeholder="The only way out is through. | Robert Frost | A Servant to Servants | Chapter 2 | courage, perseverance"></textarea><div class="row nf" style="margin-top:10px"><button class="b" data-act="bulk">Import</button></div></details>`}`}
+function render(){
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ const b=getBk(),nag=quotes.length&&(!b?quotes.length>=3:Date.now()-b>14*864e5);
+ $('#main').innerHTML=(nag&&view!=='add'?`<div class="note"><span>${b?'It’s been a while since your last backup.':'You haven’t backed up your quotes yet.'}</span><button class="b p" data-act="export">Back up now</button></div>`:'')+(view==='feed'?renderFeed():view==='lib'?renderLib():renderAdd());
+ $('#st').textContent=stText();
+}
+function go(v){view=v;if(v!=='add')editId=null;armed=null;if(v==='feed')syncOrder();render();window.scrollTo(0,0)}
+function step(d){if(!order.length)return;pos=(pos+d+order.length)%order.length;render()}
+document.addEventListener('click',async ev=>{
+ const n=ev.target.closest('#nav button');if(n)return go(n.dataset.v);
+ const t=ev.target.closest('[data-act]');if(!t)return;
+ const a=t.dataset.act,id=t.dataset.id;
+ if(a==='next')step(1);else if(a==='prev')step(-1);
+ else if(a==='fav'){const q=quotes.find(x=>x.id===id);if(q){await put({...q,fav:!q.fav});render()}}
+ else if(a==='q'){L.q=t.dataset.v;render()}
+ else if(a==='tag'){L.t=t.dataset.v;render()}
+ else if(a==='import')$('#imp').click();
+ else if(a==='export'){
+  if(!quotes.length)return toast('Nothing to export yet');
+  const data=JSON.stringify({app:'my-quotes',version:1,exported:new Date().toISOString(),quotes:quotes.map(q=>({id:q.id,...strip(q)}))},null,2);
+  const fn='my-quotes-'+new Date().toISOString().slice(0,10)+'.json';
+  try{
+   const file=new File([data],fn,{type:'text/plain'});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My Quotes backup'});markBackup();toast('Backup shared')}
+   else{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);markBackup();toast('Backup saved to Downloads')}
+  }catch(e){if(e&&e.name==='AbortError')return;try{await navigator.clipboard.writeText(data);markBackup();toast('Download unavailable — backup copied to clipboard')}catch(_){toast('Export failed')}}}
+ else if(a==='ch'){L.c=t.dataset.v;render()}
+ else if(a==='addtag'){const i=$('#f-tags'),cur=i.value.split(',').map(s=>s.trim()).filter(Boolean);if(!cur.includes(t.dataset.v)){cur.push(t.dataset.v);i.value=cur.join(', ')}}
+ else if(a==='edit'){editId=id;go('add');view='add';editId=id;render()}
+ else if(a==='cancel')go('lib');
+ else if(a==='del'){if(armed===id){armed=null;await del(id);toast('Deleted')}else armed=id;render()}
+ else if(a==='save'){
+  const text=$('#f-text').value.trim(),author=$('#f-author').value.trim(),book=$('#f-book').value.trim(),chapter=$('#f-chapter').value.trim(),tags=[...new Set($('#f-tags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean))];
+  if(!text)return toast('Write a quote first');
+  const old=quotes.find(q=>q.id===editId);
+  await put(old?{...old,text,author,book,chapter,tags}:{id:uid(),text,author,book,chapter,tags,fav:false,ts:Date.now()});
+  if(old){go('lib');toast('Updated')}else{draft={author,book};render();$('#f-text').focus();toast('Quote added')}}
+ else if(a==='bulk'){
+  const lines=$('#f-bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);let c=0;
+  for(const ln of lines){const [t,au,bk,ch,tg]=ln.split('|').map(s=>(s||'').trim());const text=(t||'').replace(/^["“”]+|["“”]+$/g,'').trim();if(text){await put({id:uid(),text,author:au||'',book:bk||'',chapter:ch||'',tags:[...new Set((tg||'').split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean))],fav:false,ts:Date.now()-c});c++}}
+  toast(c?c+' imported':'Nothing to import');if(c)go('lib')}
+});
+document.addEventListener('change',ev=>{
+ const t=ev.target;
+ if(t.dataset.f){if(t.dataset.f==='a')F.a=t.value;else if(t.dataset.f==='b')F.b=t.value;else if(t.dataset.f==='c')F.c=t.value;else if(t.dataset.f==='t')F.t=t.value;else if(t.dataset.f==='fav')F.fav=t.checked;else shuffle=t.checked;buildOrder();render()}
+ else if(t.dataset.l){L[t.dataset.l]=t.value;render()}
+});
+document.addEventListener('input',ev=>{if(ev.target.id==='search'){L.q=ev.target.value;const p=ev.target.selectionStart;render();const s=$('#search');s.focus();s.setSelectionRange(p,p)}});
+document.addEventListener('keydown',ev=>{if(view!=='feed'||/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;if(ev.key==='ArrowRight')step(1);if(ev.key==='ArrowLeft')step(-1)});
+let sx=null;
+document.addEventListener('touchstart',e=>{sx=e.target.closest('#fc')?e.touches[0].clientX:null},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)step(dx<0?1:-1)},{passive:true});
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.quotes;if(!Array.isArray(arr))throw 0;const have=new Set(quotes.map(q=>q.id)),key=q=>(q.text+'|'+q.author).toLowerCase(),seen=new Set(quotes.map(key));let c=0;for(const r of arr){if(!r||typeof r.text!=='string'||!r.text.trim())continue;if(have.has(r.id)||seen.has(key({text:r.text,author:r.author||''})))continue;const q={id:r.id||uid(),text:r.text.trim(),author:r.author||'',book:r.book||'',chapter:r.chapter||'',tags:Array.isArray(r.tags)?r.tags.map(String):[],fav:!!r.fav,ts:r.ts||Date.now()};await put(q);have.add(q.id);seen.add(key(q));c++}toast(c?c+' quotes imported':'No new quotes found');render()}catch(_){toast('Could not read that file')}});
+loadCache();buildOrder();render();
+(async()=>{try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persisted()||await navigator.storage.persist();$('#st').textContent=stText()}}catch(e){}})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
