@@ -41,6 +41,7 @@ button.p{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:60
 h3{margin:22px 0 4px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.06em}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .fav{color:var(--acc)}
+#sug,#fchips{display:flex;flex-wrap:wrap;gap:6px}#sug:not(:empty),#fchips:not(:empty){margin-top:8px}.tag small{opacity:.7;margin-right:4px}
 .note{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--accbg);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}.note button{flex:none;padding:6px 12px;font-size:13px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tag{font-size:12px;color:var(--acc);background:var(--accbg);border-radius:20px;padding:2px 10px;text-decoration:none!important;cursor:pointer}
 details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;color:var(--mute)}
@@ -52,7 +53,7 @@ details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}summar
 <body>
 <div class="wrap">
 <h1>My Quotes</h1>
-<nav id="nav"><button data-v="feed">Feed</button><button data-v="lib">Library</button><button data-v="add">Add</button></nav>
+<nav id="nav"><button data-v="feed">Feed</button><button data-v="lib">Library</button><button data-v="browse">Browse</button><button data-v="add">Add</button></nav>
 <main id="main"></main>
 <div id="st"></div>
 <div class="row nf" style="justify-content:center;margin-top:10px"><button class="b" data-act="export">Export backup</button><button class="b" data-act="import">Import backup</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
@@ -61,8 +62,8 @@ details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}summar
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let quotes=[],view='feed',F={a:'',b:'',c:'',t:'',fav:false},L={q:'',sort:'new',group:'none',c:'',t:''},order=[],pos=0,editId=null,shuffle=true,col=null,mode='local',armed=null,draft={author:'',book:''},migrated=false;
-const KEY='my-quotes-v1',BK='my-quotes-bk';let persisted=false;
+let quotes=[],view='feed',F={a:'',b:'',c:'',t:'',fav:false},L={q:'',sort:'new',group:'none',c:'',t:'',a:'',b:''},order=[],pos=0,editId=null,shuffle=true,col=null,mode='local',armed=null,draft={author:'',book:''},migrated=false;
+const KEY='my-quotes-v1',BK='my-quotes-bk';let persisted=false;const B={mode:'authors'};const clearF=()=>{L.q='';L.a='';L.b='';L.c='';L.t=''};
 const getBk=()=>{try{return +localStorage.getItem(BK)||0}catch(e){return 0}};
 function bkText(){const t=getBk();if(!t)return 'never backed up';const d=Math.floor((Date.now()-t)/864e5);return 'last backup '+(d<1?'today':d===1?'yesterday':d+' days ago')}
 const stText=()=>'Saved on this device · works offline · '+bkText()+(persisted?' · storage protected':'');
@@ -91,18 +92,51 @@ function renderFeed(){
  <div class="ctl"><button class="b" data-act="prev" aria-label="Previous">←</button><button class="b${q.fav?' fav':''}" data-act="fav" data-id="${q.id}" aria-label="Favourite">${q.fav?'♥':'♡'}</button><button class="b" data-act="next" aria-label="Next">→</button></div>
  <div class="hint">${pos+1} of ${order.length} · swipe or use arrow keys</div>`;
  return h}
-function renderLib(){
- let l=quotes.slice();const s=L.q.toLowerCase();
- if(s)l=l.filter(q=>(q.text+' '+q.author+' '+q.book+' '+(q.chapter||'')+' '+(q.tags||[]).join(' ')).toLowerCase().includes(s));if(L.c)l=l.filter(q=>q.chapter===L.c);if(L.t)l=l.filter(q=>(q.tags||[]).includes(L.t));
+const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function libFiltered(){
+ let l=quotes.slice();const s=nz(L.q).trim();
+ if(s)l=l.filter(q=>nz(q.text+' '+q.author+' '+q.book+' '+(q.chapter||'')+' '+(q.tags||[]).join(' ')).includes(s));
+ if(L.a)l=l.filter(q=>q.author===L.a);if(L.b)l=l.filter(q=>q.book===L.b);
+ if(L.c)l=l.filter(q=>q.chapter===L.c);if(L.t)l=l.filter(q=>(q.tags||[]).includes(L.t));
  const cmp={new:(a,b)=>b.ts-a.ts,author:(a,b)=>(a.author||'~').localeCompare(b.author||'~')||b.ts-a.ts,book:(a,b)=>(a.book||'~').localeCompare(b.book||'~')||b.ts-a.ts};
- l.sort(cmp[L.sort]);
- const item=q=>`<article class="it"><p>“${esc(q.text)}”</p><div class="by">${q.author?`<a data-act="q" data-v="${esc(q.author)}">${esc(q.author)}</a>`:''}${q.author&&q.book?' · ':''}${q.book?`<a data-act="q" data-v="${esc(q.book)}">${esc(q.book)}</a>`:''}${q.chapter?`${q.author||q.book?' · ':''}<a data-act="ch" data-v="${esc(q.chapter)}">${esc(q.chapter)}</a>`:''}</div>${tagsHTML(q,1)}<div class="row nf"><button class="b${q.fav?' fav':''}" data-act="fav" data-id="${q.id}">${q.fav?'♥':'♡'}</button><button class="b" data-act="edit" data-id="${q.id}">Edit</button><button class="b" data-act="del" data-id="${q.id}">${armed===q.id?'Sure?':'Delete'}</button></div></article>`;
- let h=`<input id="search" placeholder="Search text, author or book…" value="${esc(L.q)}"><div class="row" style="margin-top:8px"><select data-l="sort"><option value="new"${L.sort==='new'?' selected':''}>Newest first</option><option value="author"${L.sort==='author'?' selected':''}>Sort by author</option><option value="book"${L.sort==='book'?' selected':''}>Sort by book</option></select><select data-l="group"><option value="none"${L.group==='none'?' selected':''}>No grouping</option><option value="author"${L.group==='author'?' selected':''}>Group by author</option><option value="book"${L.group==='book'?' selected':''}>Group by book</option></select></div><div class="row" style="margin-top:8px"><select data-l="c">${opts(uniq('chapter'),L.c,'All chapters')}</select><select data-l="t">${opts(allTags(),L.t,'All tags')}</select></div>
- <div class="hint" style="text-align:left">${l.length} quote${l.length===1?'':'s'}</div>`;
+ return l.sort(cmp[L.sort]);
+}
+function libResults(){
+ const l=libFiltered();
+ const item=q=>`<article class="it"><p>“${esc(q.text)}”</p><div class="by">${q.author?`<a data-act="fa" data-v="${esc(q.author)}">${esc(q.author)}</a>`:''}${q.author&&q.book?' · ':''}${q.book?`<a data-act="fb" data-v="${esc(q.book)}">${esc(q.book)}</a>`:''}${q.chapter?`${q.author||q.book?' · ':''}<a data-act="ch" data-v="${esc(q.chapter)}">${esc(q.chapter)}</a>`:''}</div>${tagsHTML(q,1)}<div class="row nf"><button class="b${q.fav?' fav':''}" data-act="fav" data-id="${q.id}">${q.fav?'♥':'♡'}</button><button class="b" data-act="edit" data-id="${q.id}">Edit</button><button class="b" data-act="del" data-id="${q.id}">${armed===q.id?'Sure?':'Delete'}</button></div></article>`;
+ const h=`<div class="hint" style="text-align:left">${l.length} quote${l.length===1?'':'s'}</div>`;
  if(!l.length)return h+`<div class="empty">Nothing here yet.</div>`;
  if(L.group==='none')return h+l.map(item).join('');
  const g={};l.forEach(q=>{(g[q[L.group]||'Unknown']=g[q[L.group]||'Unknown']||[]).push(q)});
- return h+Object.keys(g).sort((a,b)=>a==='Unknown'?1:b==='Unknown'?-1:a.localeCompare(b)).map(k=>`<h3>${esc(k)} (${g[k].length})</h3>`+g[k].map(item).join('')).join('')}
+ return h+Object.keys(g).sort((a,b)=>a==='Unknown'?1:b==='Unknown'?-1:a.localeCompare(b)).map(k=>`<h3>${esc(k)} (${g[k].length})</h3>`+g[k].map(item).join('')).join('');
+}
+function suggestHTML(){
+ const s=nz(L.q).trim();if(!s)return '';
+ const c=[],add=(type,list)=>list.forEach(v=>{const n=nz(v);if(n.includes(s)&&n!==s)c.push({type,v,r:n.startsWith(s)?0:1})});
+ add('author',uniq('author'));add('book',uniq('book'));add('tag',allTags());add('chapter',uniq('chapter'));
+ c.sort((a,b)=>a.r-b.r);
+ return c.slice(0,6).map(x=>`<a class="tag" data-act="sg" data-t="${x.type}" data-v="${esc(x.v)}"><small>${x.type}</small>${esc(x.type==='tag'?'#'+x.v:x.v)}</a>`).join('');
+}
+function chipsHTML(){return [['a','Author'],['b','Book']].filter(([k])=>L[k]).map(([k,n])=>`<a class="tag" data-act="clr" data-v="${k}">${n}: ${esc(L[k])} ✕</a>`).join('')}
+function renderLib(){
+ return `<input id="search" autocomplete="off" placeholder="Search text, author, book, tag…" value="${esc(L.q)}"><div id="sug">${suggestHTML()}</div><div id="fchips">${chipsHTML()}</div>
+ <div class="row" style="margin-top:8px"><select data-l="sort"><option value="new"${L.sort==='new'?' selected':''}>Newest first</option><option value="author"${L.sort==='author'?' selected':''}>Sort by author</option><option value="book"${L.sort==='book'?' selected':''}>Sort by book</option></select><select data-l="group"><option value="none"${L.group==='none'?' selected':''}>No grouping</option><option value="author"${L.group==='author'?' selected':''}>Group by author</option><option value="book"${L.group==='book'?' selected':''}>Group by book</option></select></div>
+ <div class="row" style="margin-top:8px"><select data-l="c">${opts(uniq('chapter'),L.c,'All chapters')}</select><select data-l="t">${opts(allTags(),L.t,'All tags')}</select></div>
+ <div id="libres">${libResults()}</div>`;
+}
+function renderBrowse(){
+ const A=new Map(),Bk=new Map();
+ quotes.forEach(q=>{
+  if(q.author){const a=A.get(q.author)||{n:0,b:new Map()};a.n++;if(q.book)a.b.set(q.book,(a.b.get(q.book)||0)+1);A.set(q.author,a)}
+  if(q.book){const b=Bk.get(q.book)||{n:0,a:new Set()};b.n++;if(q.author)b.a.add(q.author);Bk.set(q.book,b)}
+ });
+ const srt=m=>[...m.entries()].sort((x,y)=>x[0].localeCompare(y[0]));
+ let h=`<div class="row nf" style="margin-bottom:8px"><button class="b${B.mode==='authors'?' p':''}" data-act="bm" data-v="authors">Authors (${A.size})</button><button class="b${B.mode==='books'?' p':''}" data-act="bm" data-v="books">Books (${Bk.size})</button></div>`;
+ if(!quotes.length)return h+'<div class="empty">Add quotes to see them here.</div>';
+ if(B.mode==='authors')h+=srt(A).map(([a,o])=>`<article class="it"><div><a data-act="fa" data-v="${esc(a)}"><b>${esc(a)}</b></a> <span class="by">· ${o.n}</span></div>${o.b.size?`<div class="by" style="margin-top:6px">${srt(o.b).map(([b,n])=>`<a data-act="fb" data-v="${esc(b)}">${esc(b)}</a> (${n})`).join(' · ')}</div>`:''}</article>`).join('');
+ else h+=srt(Bk).map(([b,o])=>`<article class="it"><div><a data-act="fb" data-v="${esc(b)}"><b>${esc(b)}</b></a> <span class="by">· ${o.n}</span></div>${o.a.size?`<div class="by" style="margin-top:4px">${[...o.a].map(a=>`<a data-act="fa" data-v="${esc(a)}">${esc(a)}</a>`).join(', ')}</div>`:''}</article>`).join('');
+ return h;
+}
 function renderAdd(){
  const e=quotes.find(q=>q.id===editId)||{text:'',author:draft.author,book:draft.book};
  return `<label>Quote</label><textarea id="f-text" placeholder="Paste or type the passage…">${esc(e.text)}</textarea>
@@ -114,7 +148,7 @@ function renderAdd(){
 function render(){
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const b=getBk(),nag=quotes.length&&(!b?quotes.length>=3:Date.now()-b>14*864e5);
- $('#main').innerHTML=(nag&&view!=='add'?`<div class="note"><span>${b?'It’s been a while since your last backup.':'You haven’t backed up your quotes yet.'}</span><button class="b p" data-act="export">Back up now</button></div>`:'')+(view==='feed'?renderFeed():view==='lib'?renderLib():renderAdd());
+ $('#main').innerHTML=(nag&&view!=='add'?`<div class="note"><span>${b?'It’s been a while since your last backup.':'You haven’t backed up your quotes yet.'}</span><button class="b p" data-act="export">Back up now</button></div>`:'')+(view==='feed'?renderFeed():view==='lib'?renderLib():view==='browse'?renderBrowse():renderAdd());
  $('#st').textContent=stText();
 }
 function go(v){view=v;if(v!=='add')editId=null;armed=null;if(v==='feed')syncOrder();render();window.scrollTo(0,0)}
@@ -125,7 +159,11 @@ document.addEventListener('click',async ev=>{
  const a=t.dataset.act,id=t.dataset.id;
  if(a==='next')step(1);else if(a==='prev')step(-1);
  else if(a==='fav'){const q=quotes.find(x=>x.id===id);if(q){await put({...q,fav:!q.fav});render()}}
- else if(a==='q'){L.q=t.dataset.v;render()}
+ else if(a==='fa'){clearF();L.a=t.dataset.v;go('lib')}
+ else if(a==='fb'){clearF();L.b=t.dataset.v;go('lib')}
+ else if(a==='sg'){const ty=t.dataset.t,v=t.dataset.v;L.q='';if(ty==='author')L.a=v;else if(ty==='book')L.b=v;else if(ty==='tag')L.t=v;else L.c=v;render()}
+ else if(a==='clr'){L[t.dataset.v]='';render()}
+ else if(a==='bm'){B.mode=t.dataset.v;render()}
  else if(a==='tag'){L.t=t.dataset.v;render()}
  else if(a==='import')$('#imp').click();
  else if(a==='export'){
@@ -158,7 +196,7 @@ document.addEventListener('change',ev=>{
  if(t.dataset.f){if(t.dataset.f==='a')F.a=t.value;else if(t.dataset.f==='b')F.b=t.value;else if(t.dataset.f==='c')F.c=t.value;else if(t.dataset.f==='t')F.t=t.value;else if(t.dataset.f==='fav')F.fav=t.checked;else shuffle=t.checked;buildOrder();render()}
  else if(t.dataset.l){L[t.dataset.l]=t.value;render()}
 });
-document.addEventListener('input',ev=>{if(ev.target.id==='search'){L.q=ev.target.value;const p=ev.target.selectionStart;render();const s=$('#search');s.focus();s.setSelectionRange(p,p)}});
+document.addEventListener('input',ev=>{if(ev.target.id==='search'){L.q=ev.target.value;$('#libres').innerHTML=libResults();$('#sug').innerHTML=suggestHTML()}});
 document.addEventListener('keydown',ev=>{if(view!=='feed'||/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;if(ev.key==='ArrowRight')step(1);if(ev.key==='ArrowLeft')step(-1)});
 let sx=null;
 document.addEventListener('touchstart',e=>{sx=e.target.closest('#fc')?e.touches[0].clientX:null},{passive:true});
