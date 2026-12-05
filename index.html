@@ -170,11 +170,16 @@ document.addEventListener('click',async ev=>{
   if(!quotes.length)return toast('Nothing to export yet');
   const data=JSON.stringify({app:'my-quotes',version:1,exported:new Date().toISOString(),quotes:quotes.map(q=>({id:q.id,...strip(q)}))},null,2);
   const fn='my-quotes-'+new Date().toISOString().slice(0,10)+'.json';
+  const dl=()=>{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)};
+  let done=false;
   try{
    const file=new File([data],fn,{type:'text/plain'});
-   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My Quotes backup'});markBackup();toast('Backup shared')}
-   else{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);markBackup();toast('Backup saved to Downloads')}
-  }catch(e){if(e&&e.name==='AbortError')return;try{await navigator.clipboard.writeText(data);markBackup();toast('Download unavailable — backup copied to clipboard')}catch(_){toast('Export failed')}}}
+   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My Quotes backup'});markBackup();toast('Backup shared');done=true}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  if(!done){
+   try{dl();markBackup();toast('Backup saved to Downloads')}
+   catch(e){try{await navigator.clipboard.writeText(data);markBackup();toast('Download unavailable — backup copied to clipboard')}catch(_){toast('Export failed')}}
+  }}
  else if(a==='ch'){L.c=t.dataset.v;render()}
  else if(a==='addtag'){const i=$('#f-tags'),cur=i.value.split(',').map(s=>s.trim()).filter(Boolean);if(!cur.includes(t.dataset.v)){cur.push(t.dataset.v);i.value=cur.join(', ')}}
  else if(a==='edit'){editId=id;go('add');view='add';editId=id;render()}
